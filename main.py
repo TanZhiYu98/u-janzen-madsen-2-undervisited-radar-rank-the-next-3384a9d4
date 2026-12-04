@@ -74,6 +74,16 @@ def candidate(game, drift):
 
 
 def rank_games(games):
+    games = [
+        game for game in games
+        if isinstance(game, dict)
+        and isinstance(game.get("id"), str)
+        and type(game.get("visits")) is int
+        and type(game.get("days_since_release")) is int
+        and isinstance(game.get("daily_visits"), list)
+        and game["daily_visits"]
+        and all(type(visits) is int and visits >= 0 for visits in game["daily_visits"])
+    ]
     drift, small = platform_drift(games)
     if not small and drift < -0.1550:
         return []
@@ -81,7 +91,10 @@ def rank_games(games):
     ranked = []
     for game in games:
         if game["visits"] < VISIT_LIMIT:
-            row = candidate(game, drift)
+            try:
+                row = candidate(game, drift)
+            except (KeyError, TypeError, ValueError, ArithmeticError):
+                continue
             if row is not None:
                 ranked.append(row)
     ranked.sort()
